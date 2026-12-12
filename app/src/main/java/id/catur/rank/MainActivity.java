@@ -15,10 +15,17 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.EditText;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
 public class MainActivity extends Activity {
-    // Isi dengan alamat tetap kalau sudah punya domain, misal "https://game.myditz.web.id".
-    // Kosong = aplikasi menanyakan alamat server saat pertama dibuka.
+    // Opsi 1 (paling stabil): kalau sudah punya domain tetap, isi di sini, misal "https://game.myditz.web.id".
     private static final String DEFAULT_URL = "";
+    // Opsi 2: alamat server dibaca dari file server.txt di repo GitHub ini (repo harus Public).
+    // Kalau alamat tunnel berubah, cukup edit server.txt di GitHub, tanpa build ulang APK.
+    private static final String CONFIG_URL = "https://raw.githubusercontent.com/maukkamhae-sketch/catur-apk/main/server.txt";
 
     private WebView web;
     private SharedPreferences sp;
@@ -35,10 +42,28 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        // Dipakai halaman game untuk cek versi APK, membuka link update, dan tombol coba lagi
+        web.addJavascriptInterface(new Object() {
+            @android.webkit.JavascriptInterface
+            public String getVersion() {
+                try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+                catch (Exception e) { return "0"; }
+            }
+            @android.webkit.JavascriptInterface
+            public void openUrl(final String link) {
+                if (link == null || !link.startsWith("https://")) return;
+                runOnUiThread(() -> {
+                    try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(link))); }
+                    catch (Exception e) { }
+                });
+            }
+            @android.webkit.JavascriptInterface
+            public void retry() { runOnUiThread(() -> connect(true)); }
+        }, "CaturApp");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-                if (r.isForMainFrame() && DEFAULT_URL.isEmpty()) ask();
+                if (r.isForMainFrame()) showOffline();
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -54,8 +79,57 @@ public class MainActivity extends Activity {
                 });
             }
         });
-        String u = DEFAULT_URL.isEmpty() ? sp.getString("url", null) : DEFAULT_URL;
-        if (u == null) ask(); else web.loadUrl(u + "/");
+        connect(false);
+    }
+
+    // Urutan: DEFAULT_URL -> alamat tersimpan (langsung dibuka) + cek server.txt di belakang layar -> tanya manual
+    private void connect(boolean force) {
+        if (!DEFAULT_URL.isEmpty()) { web.loadUrl(DEFAULT_URL + "/"); return; }
+        final String saved = sp.getString("url", null);
+        if (saved != null && !force) web.loadUrl(saved + "/");
+        fetchConfig(saved, force);
+    }
+
+    private void fetchConfig(final String saved, final boolean force) {
+        new Thread(() -> {
+            String got = null;
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(CONFIG_URL + "?t=" + System.currentTimeMillis()).openConnection();
+                c.setConnectTimeout(6000);
+                c.setReadTimeout(6000);
+                BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream()));
+                String line = br.readLine();
+                br.close();
+                if (line != null) {
+                    line = line.trim().replaceAll("/+$", "");
+                    if (line.matches("https://[^\\s]{4,200}")) got = line;
+                }
+            } catch (Exception e) { }
+            final String g = got;
+            runOnUiThread(() -> {
+                if (g != null) {
+                    if (!g.equals(saved) || force) {
+                        sp.edit().putString("url", g).apply();
+                        web.loadUrl(g + "/");
+                    }
+                } else if (saved != null) {
+                    if (force) web.loadUrl(saved + "/");
+                } else {
+                    ask();
+                }
+            });
+        }).start();
+    }
+
+    private void showOffline() {
+        String html = "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head>"
+            + "<body style='margin:0;background:#0f1420;color:#fff;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;text-align:center;padding:24px;box-sizing:border-box'>"
+            + "<div style='font-size:56px'>&#128268;</div>"
+            + "<h2 style='margin:10px 0 6px'>Server belum terjangkau</h2>"
+            + "<p style='opacity:.8;margin:0 0 20px'>Periksa internetmu, atau server sedang dimatikan. Coba lagi sebentar lagi.</p>"
+            + "<button onclick='CaturApp.retry()' style='font:inherit;font-weight:700;border:0;border-radius:14px;padding:13px 26px;background:#4f7cff;color:#fff'>Coba lagi</button>"
+            + "</body></html>";
+        web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
     }
 
     @Override
@@ -71,14 +145,13 @@ public class MainActivity extends Activity {
         }
     }
 
+    // Cadangan untuk pengembang: dipakai hanya kalau tidak ada DEFAULT_URL dan server.txt tidak terbaca
     private void ask() {
         if (asking) return;
         asking = true;
         final EditText e = new EditText(this);
         e.setHint("https://game.contoh.web.id");
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        String old = sp.getString("url", null);
-        if (old != null) e.setText(old);
         new AlertDialog.Builder(this)
             .setTitle("Alamat server catur")
             .setView(e)
