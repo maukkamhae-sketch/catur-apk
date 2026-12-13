@@ -1,6 +1,9 @@
 package id.catur.rank;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.webkit.ValueCallback;
 import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -31,6 +34,24 @@ public class MainActivity extends Activity {
     private SharedPreferences sp;
     private PermissionRequest pendingMic;
     private boolean asking = false;
+    private ValueCallback<Uri[]> filePathCb;
+    private static final int FILE_REQ = 1001;
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        if (req == FILE_REQ) {
+            if (filePathCb != null) {
+                Uri[] r = null;
+                if (res == Activity.RESULT_OK && data != null && data.getData() != null) {
+                    r = new Uri[]{ data.getData() };
+                }
+                filePathCb.onReceiveValue(r);
+                filePathCb = null;
+            }
+            return;
+        }
+        super.onActivityResult(req, res, data);
+    }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -67,6 +88,21 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (filePathCb != null) filePathCb.onReceiveValue(null);
+                filePathCb = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("image/*");
+                try {
+                    startActivityForResult(Intent.createChooser(i, "Pilih bukti transfer"), FILE_REQ);
+                } catch (Exception e) {
+                    filePathCb = null;
+                    return false;
+                }
+                return true;
+            }
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
                 runOnUiThread(() -> {
