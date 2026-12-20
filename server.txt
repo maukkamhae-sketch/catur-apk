@@ -1,1 +1,1 @@
-https://entry-getting-cigarettes-captain.trycloudflare.com
+https://api.trycloudflare.com
