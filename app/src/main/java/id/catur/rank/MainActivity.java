@@ -25,11 +25,10 @@ import java.net.URL;
 
 public class MainActivity extends Activity {
     // Opsi 1 (paling stabil): kalau sudah punya domain tetap, isi di sini, misal "https://game.myditz.web.id".
-    private static final String DEFAULT_URL = "";
+    private static final String DEFAULT_URL = "http://31.58.103.222:3000";
     // Opsi 2: alamat server dibaca dari file server.txt di repo GitHub ini (repo harus Public).
     // Kalau alamat tunnel berubah, cukup edit server.txt di GitHub, tanpa build ulang APK.
-    private static final String CONFIG_URL = "https://raw.githubusercontent.com/maukkamhae-sketch/catur-apk/main/server.txt";
-
+    private static final String DEFAULT_URL = "";
     private WebView web;
     private SharedPreferences sp;
     private PermissionRequest pendingMic;
