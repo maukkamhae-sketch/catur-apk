@@ -1,1 +1,1 @@
-http://31.58.103.222:3000
+https://catur-indonesia.duckdns.org
