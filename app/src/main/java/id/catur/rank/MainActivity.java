@@ -7,6 +7,7 @@ import android.webkit.ValueCallback;
 import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
 import android.webkit.PermissionRequest;
@@ -29,6 +30,7 @@ public class MainActivity extends Activity {
     // Opsi 2: alamat server dibaca dari file server.txt di repo GitHub ini (repo harus Public).
     // Kalau alamat tunnel berubah, cukup edit server.txt di GitHub, tanpa build ulang APK.
     private static final String CONFIG_URL = "https://raw.githubusercontent.com/maukkamhae-sketch/catur-apk/main/server.txt";
+
     private WebView web;
     private SharedPreferences sp;
     private PermissionRequest pendingMic;
@@ -62,7 +64,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        // Dipakai halaman game untuk cek versi APK, membuka link update, dan tombol coba lagi
+        // Dipakai halaman game untuk cek versi APK, membuka link update, tombol coba lagi, dan notifikasi Android
         web.addJavascriptInterface(new Object() {
             @android.webkit.JavascriptInterface
             public String getVersion() {
@@ -79,6 +81,13 @@ public class MainActivity extends Activity {
             }
             @android.webkit.JavascriptInterface
             public void retry() { runOnUiThread(() -> connect(true)); }
+            @android.webkit.JavascriptInterface
+            public void notify(String judul, String isi) {
+                if (judul == null || isi == null) return;
+                if (judul.length() > 60) judul = judul.substring(0, 60);
+                if (isi.length() > 140) isi = isi.substring(0, 140);
+                DailyReceiver.show(MainActivity.this, judul, isi);
+            }
         }, "CaturApp");
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -114,6 +123,12 @@ public class MainActivity extends Activity {
                 });
             }
         });
+        // Notifikasi harian: minta izin (Android 13+) dan jadwalkan pengingat berikutnya (besok jam 19.00)
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2);
+        }
+        DailyReceiver.channel(this);
+        DailyReceiver.schedule(this, true);
         connect(false);
     }
 
@@ -170,7 +185,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
-        if (pendingMic != null) {
+        if (code == 1 && pendingMic != null) {
             if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) {
                 pendingMic.grant(pendingMic.getResources());
             } else {
