@@ -82,6 +82,18 @@ public class MainActivity extends Activity {
             @android.webkit.JavascriptInterface
             public void retry() { runOnUiThread(() -> connect(true)); }
             @android.webkit.JavascriptInterface
+            public void setAuth(String base, String tok) {
+                SharedPreferences.Editor ed = sp.edit();
+                if (base != null && base.startsWith("https://") && tok != null && tok.matches("\\w{64}")) {
+                    ed.putString("pbase", base.replaceAll("/+$", "")).putString("ptok", tok);
+                } else {
+                    ed.remove("pbase").remove("ptok");
+                }
+                ed.apply();
+                final String bs = base;
+                if (bs != null && bs.startsWith("https://")) new Thread(() -> PollReceiver.refreshImage(getApplicationContext(), bs.replaceAll("/+$", ""))).start();
+            }
+            @android.webkit.JavascriptInterface
             public void notify(String judul, String isi) {
                 if (judul == null || isi == null) return;
                 if (judul.length() > 60) judul = judul.substring(0, 60);
@@ -129,6 +141,7 @@ public class MainActivity extends Activity {
         }
         DailyReceiver.channel(this);
         DailyReceiver.schedule(this, true);
+        PollReceiver.schedule(this);
         connect(false);
     }
 
@@ -215,6 +228,12 @@ public class MainActivity extends Activity {
                 web.loadUrl(v + "/");
             }).show();
     }
+
+    @Override
+    protected void onResume() { super.onResume(); PollReceiver.fg = true; }
+
+    @Override
+    protected void onPause() { super.onPause(); PollReceiver.fg = false; sp.edit().putLong("lopen", System.currentTimeMillis()).apply(); }
 
     @Override
     public void onBackPressed() {
