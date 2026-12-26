@@ -151,7 +151,12 @@ public class MainActivity extends Activity {
     private void connect(boolean force) {
         if (!DEFAULT_URL.isEmpty()) { web.loadUrl(DEFAULT_URL + "/"); return; }
         final String saved = sp.getString("url", null);
-        if (saved != null && !force) web.loadUrl(saved + "/");
+        if (saved != null && !force) {
+            // Dibuka dari notifikasi chat: langsung ke obrolannya
+            String buka = getIntent().getStringExtra("buka");
+            boolean chat = buka != null && buka.startsWith("/feed.html?chat=");
+            web.loadUrl(saved + (chat ? buka : "/"));
+        }
         fetchConfig(saved, force);
     }
 

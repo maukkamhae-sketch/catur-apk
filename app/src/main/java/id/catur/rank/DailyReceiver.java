@@ -59,14 +59,19 @@ public class DailyReceiver extends BroadcastReceiver {
         }
     }
 
-    static void show(Context c, String judul, String isi) {
+    static void show(Context c, String judul, String isi) { show(c, judul, isi, ""); }
+
+    // "buka" = halaman yang dibuka saat notifikasi disentuh, misal /feed.html?chat=nama
+    static void show(Context c, String judul, String isi, String buka) {
         try {
             channel(c);
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
             Intent open = new Intent(c, MainActivity.class);
             open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            PendingIntent pi = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            int nid = (int) (System.currentTimeMillis() % 100000);
+            open.putExtra("buka", buka);
+            PendingIntent pi = PendingIntent.getActivity(c, nid, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH) : new Notification.Builder(c);
             b.setSmallIcon(R.drawable.ic_notif).setColor(0xFF4F7CFF).setContentTitle(judul).setContentText(isi)
                 .setStyle(new Notification.BigTextStyle().bigText(isi)).setContentIntent(pi).setAutoCancel(true);
@@ -74,7 +79,7 @@ public class DailyReceiver extends BroadcastReceiver {
                 Bitmap bm = BitmapFactory.decodeFile(new File(c.getCacheDir(), "notif.jpg").getAbsolutePath());
                 if (bm != null) b.setLargeIcon(bm);
             } catch (Exception e) { }
-            nm.notify((int) (System.currentTimeMillis() % 100000), b.build());
+            nm.notify(nid, b.build());
         } catch (Exception e) { }
     }
 

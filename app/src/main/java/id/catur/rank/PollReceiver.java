@@ -87,22 +87,23 @@ public class PollReceiver extends BroadcastReceiver {
         JSONArray list = j.optJSONArray("list");
         long max = last;
         int n = 0;
-        String t1 = "", m1 = "";
+        String t1 = "", m1 = "", u1 = "";
+        long baru = 0;
         if (list != null) {
             for (int k = 0; k < list.length(); k++) {
                 JSONObject o = list.getJSONObject(k);
                 long cr = o.optLong("created", 0);
                 if (!o.optBoolean("read", false) && cr > last) {
                     n++;
-                    if (n == 1) { t1 = o.optString("title", ""); m1 = o.optString("msg", ""); }
+                    if (cr > baru) { baru = cr; t1 = o.optString("title", ""); m1 = o.optString("msg", ""); u1 = o.optString("url", ""); }
                     if (cr > max) max = cr;
                 }
             }
         }
         int cs = j.optInt("cs", 0), pcs = sp.getInt("pcs", 0);
         if (!fg) {
-            if (n == 1) DailyReceiver.show(app, t1.isEmpty() ? "Pesan baru" : t1, m1.isEmpty() ? "Buka Catur Rank untuk membacanya." : m1);
-            else if (n > 1) DailyReceiver.show(app, "Ada " + n + " pesan baru", "Buka Catur Rank untuk membacanya.");
+            if (n == 1) DailyReceiver.show(app, t1.isEmpty() ? "Pesan baru" : t1, m1.isEmpty() ? "Buka Catur Rank untuk membacanya." : m1, u1);
+            else if (n > 1) DailyReceiver.show(app, "Ada " + n + " pesan baru", "Buka Catur Rank untuk membacanya.", u1);
             if (cs > pcs) DailyReceiver.show(app, "Balasan CS", "Tim CS membalas pesanmu.");
         }
         sp.edit().putLong("plast", max).putInt("pcs", cs).apply();
