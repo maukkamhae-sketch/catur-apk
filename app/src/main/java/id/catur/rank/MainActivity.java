@@ -114,9 +114,11 @@ public class MainActivity extends Activity {
                 filePathCb = cb;
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("image/*");
+                String[] jenis = p.getAcceptTypes();
+                boolean video = jenis != null && jenis.length > 0 && jenis[0].startsWith("video");
+                i.setType(video ? "video/mp4" : "image/*");
                 try {
-                    startActivityForResult(Intent.createChooser(i, "Pilih bukti transfer"), FILE_REQ);
+                    startActivityForResult(Intent.createChooser(i, video ? "Pilih video" : "Pilih bukti transfer"), FILE_REQ);
                 } catch (Exception e) {
                     filePathCb = null;
                     return false;
