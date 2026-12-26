@@ -27,7 +27,11 @@ public class DailyReceiver extends BroadcastReceiver {
         {"Naik peringkat hari ini", "Menang satu game ranked untuk menambah bintangmu."},
         {"Teman menunggumu", "Ajak teman main 1v1 lewat Room Teman."},
         {"Ikan langka muncul", "Coba mancing di map baru, siapa tahu dapat ikan Mythic."},
-        {"Asah strategimu", "Selesaikan satu puzzle catur hari ini."}
+        {"Asah strategimu", "Selesaikan satu puzzle catur hari ini."},
+        {"Ada video baru menunggu", "Buka menu video dan lihat unggahan terbaru."},
+        {"Upload videomu hari ini", "Satu video darimu bikin komunitas makin ramai."},
+        {"Cek Kotak Masuk", "Sapa temanmu dan jaga streak apinya tetap menyala."},
+        {"Bagikan momenmu", "Buat story hari ini, hilang otomatis setelah 24 jam."}
     };
 
     // Jam notifikasi: 06.00-16.00 dan 19.00-22.00 (tiap jam). Malam sampai pagi tidak ada notifikasi.
