@@ -11,3 +11,21 @@ android {
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
+
+android {
+    signingConfigs {
+        rilis {
+            storeFile file('rilis.p12')
+            storeType 'pkcs12'
+            storePassword System.getenv('KEYSTORE_PASS')
+            keyAlias 'catur'
+            keyPassword System.getenv('KEYSTORE_PASS')
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.rilis
+            debuggable false
+        }
+    }
+}
