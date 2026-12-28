@@ -293,8 +293,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() { super.onPause(); PollReceiver.fg = false; sp.edit().putLong("lopen", System.currentTimeMillis()).apply(); }
 
+    private long tekanKembali = 0;
+
+    // Di Royale atau di halaman awal: harus tekan kembali 2x (dalam 2 detik) baru keluar
     @Override
     public void onBackPressed() {
+        if (!miring && web.canGoBack()) { web.goBack(); return; }
+        long kini = android.os.SystemClock.elapsedRealtime();
+        if (kini - tekanKembali > 2000) {
+            tekanKembali = kini;
+            android.widget.Toast.makeText(this, miring ? "Tekan sekali lagi untuk keluar dari Royale" : "Tekan sekali lagi untuk keluar", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        tekanKembali = 0;
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
 }
