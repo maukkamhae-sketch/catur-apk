@@ -102,6 +102,11 @@ public class MainActivity extends Activity {
             }
         }, "CaturApp");
         web.setWebViewClient(new WebViewClient() {
+            // Halaman royale dibuka/ditinggalkan: atur layar miring atau normal
+            @Override
+            public void doUpdateVisitedHistory(WebView v, String url, boolean reload) { aturLayar(url); }
+            @Override
+            public void onPageStarted(WebView v, String url, android.graphics.Bitmap ikon) { aturLayar(url); }
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (r.isForMainFrame()) showOffline();
@@ -145,6 +150,52 @@ public class MainActivity extends Activity {
         DailyReceiver.schedule(this, true);
         PollReceiver.schedule(this);
         connect(false);
+    }
+
+    private boolean miring = false;
+
+    // Royale = landscape layar penuh. Halaman lain kembali seperti biasa.
+    private void aturLayar(String url) {
+        String path = url == null ? null : Uri.parse(url).getPath();
+        boolean royale = path != null && path.startsWith("/royale");
+        if (royale == miring) return;
+        miring = royale;
+        setRequestedOrientation(royale
+            ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        if (Build.VERSION.SDK_INT >= 28) {
+            android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = royale
+                ? android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                : android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
+            getWindow().setAttributes(lp);
+        }
+        layarPenuh();
+    }
+
+    // Sembunyikan status bar dan tombol navigasi saat di royale
+    private void layarPenuh() {
+        if (miring) {
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN
+                | android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            getWindow().getDecorView().setSystemUiVisibility(
+                android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
+                | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        } else {
+            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN
+                | android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_VISIBLE);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean fokus) {
+        super.onWindowFocusChanged(fokus);
+        if (fokus && miring) layarPenuh();
     }
 
     // Urutan: DEFAULT_URL -> alamat tersimpan (langsung dibuka) + cek server.txt di belakang layar -> tanya manual
